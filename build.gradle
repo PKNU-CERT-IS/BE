@@ -286,6 +286,7 @@ task setupDev {
         println 'API Docs: http://localhost:8080/swagger-ui.html'
         println 'Actuator (local): http://localhost:8080/actuator/health'
         println 'Actuator (dev): http://127.0.0.1:9091/actuator/health'
+        println 'Prometheus (dev,monitoring): https://backend:9091/actuator/prometheus (TLS + Basic Auth)'
         println ''
         println 'Run commands:'
         println '  ./gradlew runLocal  - Run with .env and application-local.yml'
