@@ -16,7 +16,7 @@ spring:
     password:
     driver-class-name: org.postgresql.Driver
     hikari:
-      pool-name: Local-Primary-HikariPool
+      pool-name: Local-JPA-HikariPool
       maximum-pool-size: 10
       minimum-idle: 2
       connection-timeout: 20000
