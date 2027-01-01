@@ -4,6 +4,10 @@ spring:
       on-profile: "dev & monitoring"
 
 management:
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
   server:
     port: 9091
     address: 0.0.0.0
