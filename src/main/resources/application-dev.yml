@@ -126,6 +126,9 @@ logging:
 
 # Management/Actuator 개발 설정
 management:
+  server:
+    port: 9091
+    address: 127.0.0.1
   endpoints:
     web:
       exposure:
