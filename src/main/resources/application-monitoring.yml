@@ -3,6 +3,11 @@ spring:
     activate:
       on-profile: "dev & monitoring"
 
+server:
+  tomcat:
+    mbeanregistry:
+      enabled: true
+
 management:
   metrics:
     distribution:
