@@ -134,6 +134,18 @@ management:
     health:
       show-details: always
       show-components: always
+      probes:
+        enabled: true
+        add-additional-paths: true
+      group:
+        liveness:
+          include: livenessState
+          show-details: never
+          show-components: never
+        readiness:
+          include: readinessState,db,redis
+          show-details: never
+          show-components: never
     env:
       show-values: always
 

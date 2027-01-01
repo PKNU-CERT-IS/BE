@@ -106,6 +106,8 @@ public class SecurityConfig {
                                 "/configuration/security",
                                 "/v3/api-docs",
                                 "/actuator/health",
+                                "/livez",
+                                "/readyz",
                                 "/favicon.ico",
                                 "/error"
                         ).permitAll()
