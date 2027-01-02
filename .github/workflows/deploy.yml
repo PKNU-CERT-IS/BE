@@ -6,11 +6,13 @@ on:
     types:
       - completed
 
-
 jobs:
   deploy:
-    # ci 가 성공 했을 때만 실행
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'dev' }} reopen
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'dev' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     # 타임존 설정 (한국 시간 기준 날짜를 얻기 위해)
     env:
@@ -19,6 +21,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -52,61 +56,54 @@ jobs:
             ${{ secrets.DOCKER_USERNAME }}/certis-backend:latest
             ${{ secrets.DOCKER_USERNAME }}/certis-backend:${{ env.DATE_TAG }}
 
-      # 5. EC2 배포 (latest를 당겨와서 실행 만약 배포시 헬스체크 오류가 난다면 이전 날짜 버전의 이미지를 수동으로 끌어다 다시 실행)
-      - name: Deploy to EC2
-        uses: appleboy/ssh-action@master
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USERNAME }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          script: |
-            # 1. 프로젝트 폴더로 이동 
-            cd /home/ubuntu/Prod
-            
-            # Makefile 실행
-            make was
-            
-            # 불필요한 이미지 정리
-            docker image prune -f
-            
-            # Caddy 재시작 (IP 갱신용)
-            docker restart certis-caddy
-            
+      # EC2 중지 기간에는 배포를 보류한다.
+      # - name: Deploy to EC2
+      #   uses: appleboy/ssh-action@master
+      #   with:
+      #     host: ${{ secrets.EC2_HOST }}
+      #     username: ${{ secrets.EC2_USERNAME }}
+      #     key: ${{ secrets.EC2_SSH_KEY }}
+      #     script: |
+      #       cd /home/ubuntu/Prod
+      #       make was
+      #       docker image prune -f
+      #       docker restart certis-caddy
 
-      #  6. Prod 레포지토리의 서브모듈 업데이트하기
-      - name: Update Submodule in Prod Repo
-        if: success()
+  sync-prod:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'dev' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Prod main
+        uses: actions/checkout@v4
+        with:
+          repository: PKNU-CERT-IS/Prod
+          ref: main
+          token: ${{ secrets.GH_PAT }}
+
+      - name: Update BE submodule in Prod
+        env:
+          BE_SHA: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          # 1. 깃 설정 (커밋할 때 남을 이름)
+          set -euo pipefail
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/dev" --jq .object.sha)
+          if [ "$latest" != "$BE_SHA" ]; then
+            echo "Skipping superseded build"
+            exit 0
+          fi
+
           git config --global user.name "minwoonggi"
           git config --global user.email "d34sda334@gmail.com"
-
-          # 2. Prod 레포지토리 클론 
-          git clone https://${{ secrets.GH_PAT }}@github.com/PKNU-CERT-IS/Prod.git temp_prod
-          
-          # 3. 서브모듈 폴더로 이동 및 업데이트
-          cd temp_prod
-        
-          git submodule update --init --recursive BE
-          
-          # 이제 BE 폴더 안으로 들어가서 최신 dev 내용을 받아옵니다.
-          cd BE
-          git checkout dev
-          git pull origin dev
-          
-          # 4. Prod 레포지토리 루트로 돌아와서 변경사항 감지
-          cd ..
-          
-          # 변경사항이 있는지 확인 (서브모듈 커밋 해시가 바뀌었는지)
-          if [ -n "$(git status --porcelain)" ]; then
-            echo "Submodule updated. Committing..."
-            git add BE
-            git commit -m "chore: Update BE submodule to latest commit (${{ github.sha }})"
-            git push origin main  # Prod의 메인 브랜치가 'main'인지 확인 (이미지상 main 맞음)
-          else
+          git update-index --cacheinfo "160000,$BE_SHA,BE"
+          if git diff --cached --quiet -- BE; then
             echo "No changes in submodule."
+            exit 0
           fi
-          
-          # 5. 뒷정리 (임시 폴더 삭제)
-          cd ..
-          rm -rf temp_prod
+          git commit -m "chore: Update BE submodule to CI commit ($BE_SHA)"
+          git push origin HEAD:main
