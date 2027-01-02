@@ -55,7 +55,7 @@ public class DataSourceConfig {
             config.setConnectionTimeout(20000);
             config.setIdleTimeout(300000);
             config.setMaxLifetime(600000);
-            config.setPoolName("Local-Primary-HikariPool");
+            config.setPoolName("Local-JPA-HikariPool");
 
             log.info("PRIMARY DataSource configured: {}", jdbcUrl);
             return new HikariDataSource(config);
@@ -103,7 +103,7 @@ public class DataSourceConfig {
 
             HikariDataSource dataSource = properties.initializeDataSourceBuilder().type(HikariDataSource.class).build();
             dataSource.setAutoCommit(false);
-            dataSource.setPoolName(String.join("_", activeProfiles).toUpperCase() + "-Primary-HikariPool");
+            dataSource.setPoolName(String.join("_", activeProfiles).toUpperCase() + "-JPA-HikariPool");
             log.info("PRIMARY DataSource configured for URL: {}", dataSource.getJdbcUrl());
             return dataSource;
         }

@@ -17,7 +17,7 @@ spring:
       idle-timeout: 600000
       max-lifetime: 1800000
 
-  # JPA/Hibernate 개발 설정 - DDL 자동 관리 (Flyway 없음)
+  # JPA/Hibernate 개발 설정 - DDL 자동 관리
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
@@ -36,7 +36,7 @@ spring:
       - classpath:db/migration
       - classpath:db/common # 공통 스키마
       - classpath:db/mock # 로컬/개발용 목 데이터
-    clean-disabled: false # 공유 환경이므로 clean 명령어 비활성화
+    clean-disabled: true # 개발 DB의 스키마와 데이터를 보호하기 위해 Flyway clean 차단
     repair-on-migrate: true # 마이그레이션 시 체크섬 불일치 자동 수정
     validate-on-migrate: false # 개발환경에서는 검증 비활성화
 
@@ -126,6 +126,9 @@ logging:
 
 # Management/Actuator 개발 설정
 management:
+  server:
+    port: 9091
+    address: 127.0.0.1
   endpoints:
     web:
       exposure:
@@ -134,6 +137,18 @@ management:
     health:
       show-details: always
       show-components: always
+      probes:
+        enabled: true
+        add-additional-paths: true
+      group:
+        liveness:
+          include: livenessState
+          show-details: never
+          show-components: never
+        readiness:
+          include: readinessState,db,redis
+          show-details: never
+          show-components: never
     env:
       show-values: always
 
@@ -179,9 +194,10 @@ app:
     enabled: true
     sql-init-mode: always
 
+  # Backend 재시작 시 기존 개발 데이터를 유지한다.
   flyway:
-    auto-clean: true
-    clean-on-startup: true
+    auto-clean: false
+    clean-on-startup: false
 
 # Embedded 서비스 설정 - Docker 사용하므로 비활성화
 embedded:

@@ -83,6 +83,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             "/configuration/ui",        // Swagger UI 설정
             "/configuration/security",  // Swagger 보안 설정
             "/actuator/health",
+            "/livez",
+            "/readyz",
             "/favicon.ico",
             "/error"
     );

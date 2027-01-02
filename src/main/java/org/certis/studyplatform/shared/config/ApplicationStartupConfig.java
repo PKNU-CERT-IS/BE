@@ -31,7 +31,12 @@ public class ApplicationStartupConfig implements ApplicationListener<Application
     public void onApplicationEvent(ApplicationReadyEvent event) {
         logger.info("🚀 Application startup completed!");
         verifyDatabaseConnection();
-        printStartupInfo();
+        var environment = event.getApplicationContext().getEnvironment();
+        String port = environment.getProperty("local.management.port",
+                environment.getProperty("local.server.port", "8080"));
+        boolean monitoring = environment.matchesProfiles("dev & monitoring");
+        printStartupInfo(monitoring ? "https://backend:" + port + "/actuator/prometheus"
+                : "http://localhost:" + port + "/actuator/health");
     }
 
     private void verifyDatabaseConnection() {
@@ -43,7 +48,7 @@ public class ApplicationStartupConfig implements ApplicationListener<Application
         }
     }
 
-    private void printStartupInfo() {
+    private void printStartupInfo(String actuatorUrl) {
         logger.info("🎯 ========================================");
         logger.info("🎯   CERT-IS Study Platform Started     ");
         logger.info("🎯 ========================================");
@@ -51,7 +56,7 @@ public class ApplicationStartupConfig implements ApplicationListener<Application
         logger.info("📊 Database: Embedded PostgreSQL (localhost:5433)");
         logger.info("🔴 Redis: Embedded Redis (localhost:6379)");
         logger.info("📖 API Docs: http://localhost:8080/swagger-ui.html");
-        logger.info("🔧 Actuator: http://localhost:8080/actuator/health");
+        logger.info("🔧 Actuator: {}", actuatorUrl);
         logger.info("🎯 ========================================");
     }
 }

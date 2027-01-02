@@ -1,0 +1,35 @@
+spring:
+  config:
+    activate:
+      on-profile: "dev & monitoring"
+
+server:
+  tomcat:
+    mbeanregistry:
+      enabled: true
+
+management:
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  server:
+    port: 9091
+    address: 0.0.0.0
+    ssl:
+      enabled: true
+      certificate: file:${MANAGEMENT_TLS_CERT_FILE:/run/secrets/backend.crt}
+      certificate-private-key: file:${MANAGEMENT_TLS_KEY_FILE:/run/secrets/backend.key}
+  endpoints:
+    web:
+      exposure:
+        # 8080의 /livez, /readyz를 유지하고 관리 포트에서는 Security로 접근을 제한한다.
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+
+certis:
+  monitoring:
+    password-file: ${PROMETHEUS_PASSWORD_FILE:/run/secrets/prometheus_password}
